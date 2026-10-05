@@ -593,8 +593,33 @@ ps(void)
     cprintf("name\tpid\tppid\tmem\tprio\tstate\n");
 
     /* Code Input Below */
-    
-    
+    // Loop through the process table and print the required information for each process
+        for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+    //now slide 33: process state (Running, Runnable, Sleeping)
+    char *state;
+    if(p->state == RUNNING)
+        state = "RUNNING";
+    else if(p->state == RUNNABLE)
+        state = "RUNNABLE";
+    else if(p->state == SLEEPING)
+        state = "SLEEPING";
+    //Other states not needed slide 33: Zombie, Embryo, Unused
+    else
+        continue; //Skip to the next process if the state is not the required ones
+      
+    //Parent's PID
+          int ppid = -1; //for no parent
+          if(p->parent) //if process has a parent, read its pid
+              ppid = p->parent->pid;
+           // Print the process information in the required format   
+          cprintf("%s\t%d\t%d\t%d\t%d\t%s\n", 
+            p->name, 
+            p->pid, 
+            ppid, 
+            p->sz, 
+            p->priority, state);
+        }
+
 
     release(&ptable.lock);
     return;
