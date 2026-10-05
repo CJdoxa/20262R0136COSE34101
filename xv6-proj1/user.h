@@ -23,6 +23,10 @@ int getpid(void);
 char* sbrk(int);
 int sleep(int);
 int uptime(void);
+// Newly added system calls
+int setnice(int pid, int nice); //return 0 on success, -1 on failure
+int getnice(int pid);           //return nice value on success, -1 on failure
+void ps(void);                  //print all processes with their pid, state, and nice value
 
 // ulib.c
 int stat(const char*, struct stat*);

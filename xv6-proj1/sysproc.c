@@ -89,3 +89,29 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+// For the added system calls, we need to implement the sys_setnice, sys_getnice, and sys_ps functions.
+int
+sys_setnice(void){
+  int pid, nice;
+  if(argint(0, &pid) < 0 || argint(1, &nice) < 0)
+    return -1;
+  return setnice(pid, nice);
+}
+
+int
+sys_getnice(void){
+  int pid, nice;
+  if(argint(0, &pid) < 0)
+    return -1;
+  nice = getnice(pid);
+  if(nice == -1)
+    return -1;
+  return nice;
+}
+
+int
+sys_ps(void){
+  ps();
+  return 0;
+}
