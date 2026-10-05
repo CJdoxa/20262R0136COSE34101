@@ -124,7 +124,8 @@ userinit(void)
   extern char _binary_initcode_start[], _binary_initcode_size[];
 
   p = allocproc();
-  
+  //Slide 40 tells us that the init process must have a priority of 5 upon creation.
+  p->priority = 5; // Set the priority of the init process to 5
   initproc = p;
   if((p->pgdir = setupkvm()) == 0)
     panic("userinit: out of memory?");
@@ -196,9 +197,10 @@ fork(void)
     np->state = UNUSED;
     return -1;
   }
-  np->sz = curproc->sz;
-  np->parent = curproc;
-  *np->tf = *curproc->tf;
+  np->sz = curproc->sz; //here child is getting parent's memeory size
+  np->parent = curproc; //here child is getting parent's pointer
+  np->priority = curproc->priority; //here child gets the same priority as the parent
+  *np->tf = *curproc->tf; //here child gets a copt of the registers from the parent's
 
   // Clear %eax so that fork returns 0 in the child.
   np->tf->eax = 0;
