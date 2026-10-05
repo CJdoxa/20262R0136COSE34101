@@ -542,9 +542,21 @@ setnice(int pid, int nice)
     struct proc *p;
     acquire(&ptable.lock);
 
-    /* ******************** */
-    /* * WRITE YOUR CODE    */
-    /* ******************** */
+    /* Code Input Below */
+    for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+      if(p->pid == pid){
+
+        //p->killed = 1; using this in the setnice makes the process kill itself
+
+        p->priority = nice; // using this writes a number from 0 to 30 into the priority column
+
+        //now we should unlock the process before returning ans we see acquire at the top already.
+        release(&ptable.lock); 
+        return 0; 
+
+      }
+    }
+    
 
     release(&ptable.lock);
     return -1;
@@ -556,9 +568,9 @@ getnice(int pid)
     struct proc *p;
     acquire(&ptable.lock);
     
-    /* ******************** */
-    /* * WRITE YOUR CODE    */
-    /* ******************** */
+    /* Code Input Below */
+    
+    
 
     release(&ptable.lock);
     return -1;
@@ -571,9 +583,9 @@ ps(void)
     acquire(&ptable.lock);
     cprintf("name\tpid\tppid\tmem\tprio\tstate\n");
 
-    /* ******************** */
-    /* * WRITE YOUR CODE    */
-    /* ******************** */
+    /* Code Input Below */
+    
+    
 
     release(&ptable.lock);
     return;
