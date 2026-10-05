@@ -569,7 +569,16 @@ getnice(int pid)
     acquire(&ptable.lock);
     
     /* Code Input Below */
-    
+    // Loop through the process table to find the process with the given pid
+    // If found, return its priority (nice value)
+    // Same logic as setnice but instead of setting the priority we return it.
+    for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+      if(p->pid == pid){
+        int nice = p->priority;
+        release(&ptable.lock);
+        return nice;
+      }
+    }
     
 
     release(&ptable.lock);
