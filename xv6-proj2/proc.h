@@ -50,6 +50,9 @@ struct proc {
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
   int priority;                // Process priority
+
+  //Make a ready queue step
+  struct proc *next;           // Pointer to the next process in the ready queue
 };
 
 // Process memory is laid out contiguously, low addresses first:

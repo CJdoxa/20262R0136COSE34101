@@ -10,6 +10,8 @@
 struct {
   struct spinlock lock;
   struct proc proc[NPROC];
+  //make a ready queue step
+  struct proc *readyQueue;     // Pointer to the head of the ready queue
 } ptable;
 
 static struct proc *initproc;
@@ -19,6 +21,57 @@ extern void forkret(void);
 extern void trapret(void);
 
 static void wakeup1(void *chan);
+//lower nice value means higher priority, and vice versa.
+//highest should be the next process to run 
+int
+higher(struct proc *a, struct proc *b)
+{
+  if(a->priority < b->priority) // a has higher priority than b
+    return 1;
+  if(a->priority > b->priority) // b has higher priority than a
+    return 0;
+  if(a->pid > b->pid) // same priority: a has the larger PID -> a goes first
+    return 1;
+  return 0;
+}
+
+void
+enqueue(struct proc *p)
+{
+  struct proc *prev = 0; // Pointer to the previous process in the ready queue
+  struct proc *curr = ptable.readyQueue; // Pointer to the current process in the ready queue
+  while (curr != 0 && higher(curr, p)) {
+    prev = curr; //process with higher priority than p, move to the next process
+    curr = curr->next; //move to the next process in the ready queue
+  }
+  p->next = curr; // Insert p before curr
+  if (prev == 0) { // Insert p at the head of the ready queue
+    ptable.readyQueue = p;
+  } else { // Insert p after prev
+    prev->next = p;
+  }
+}
+
+// remove process p from the ready queue, wherever it is (head, middle, or end).
+void
+dequeue(struct proc *p)
+{
+  struct proc *prev = 0; // Pointer to the previous process in the ready queue
+  struct proc *curr = ptable.readyQueue; // Pointer to the current process in the ready queue
+  while (curr != 0 && curr != p) {
+    prev = curr; // Move to the next process in the ready queue
+    curr = curr->next;
+  }
+  if (curr == 0) { // Process p not found in the ready queue
+    return;
+  }
+  if (prev == 0) { // Remove p from the head of the ready queue
+    ptable.readyQueue = curr->next;
+  } else { // Remove p from the middle or end of the ready queue
+    prev->next = curr->next;
+  }
+  p->next = 0; // Clear the next pointer of the removed process
+}
 
 void
 pinit(void)
