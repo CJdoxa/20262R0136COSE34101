@@ -21,6 +21,7 @@ extern void forkret(void);
 extern void trapret(void);
 
 static void wakeup1(void *chan);
+void checkpreemption(void); // Function prototype for checkpreemption
 //lower nice value means higher priority, and vice versa.
 //highest should be the next process to run 
 int
@@ -283,6 +284,8 @@ fork(void)
 
   release(&ptable.lock);
 
+  checkpreemption(); // If the new child outranks the parent, the parent gives up the CPU now
+
   return pid;
 }
 
@@ -458,6 +461,22 @@ yield(void)
   release(&ptable.lock);
 }
 
+//Call scheduler only when priority changes
+//If the head of the ready queue now outranks the running process,
+//The running process gives up the CPU. Caller must NOT hold ptable.lock.
+void
+checkpreemption(void)
+{
+  struct proc *p = myproc();
+  acquire(&ptable.lock);
+  if(ptable.readyQueue != 0 && higher(ptable.readyQueue, p)) {
+    p->state = RUNNABLE; // Set the current process state to RUNNABLE
+    enqueue(p); // Add the process to the ready queue
+    sched();
+  }
+  release(&ptable.lock);
+}
+
 // A fork child's very first scheduling by scheduler()
 // will swtch here.  "Return" to user space.
 void
@@ -620,6 +639,7 @@ setnice(int pid, int nice)
       enqueue(p); // Re-insert p at its new sorted position
       }
       release(&ptable.lock);
+      checkpreemption(); // Priorities changed; yield if a waiting process now outranks us
       return 0;
     }
   }
