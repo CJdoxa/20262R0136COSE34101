@@ -71,11 +71,22 @@ kfree(char *v)
   if((uint)v % PGSIZE || v < end || V2P(v) >= PHYSTOP)
     panic("kfree");
 
-  // Fill with junk to catch dangling refs.
-  memset(v, 1, PGSIZE);
+ //a page may be shared by several processes, so only free it when its refcount reaches 0
 
   if(kmem.use_lock)
     acquire(&kmem.lock);
+
+  if(pmem.refcount[V2P(v) >> PGSHIFT] > 0) 
+    pmem.refcount[V2P(v) >> PGSHIFT]--; // Decrement the reference count for the page
+
+  if(pmem.refcount[V2P(v) >> PGSHIFT] > 0) {
+    if(kmem.use_lock)
+      release(&kmem.lock);
+    return; // If the reference count is still greater than 0, do not free the page and return early
+  }
+
+  memset(v, 1, PGSIZE); // Fill with junk to catch dangling refs.
+    
   r = (struct run*)v;
   r->next = kmem.freelist;
   kmem.freelist = r;
