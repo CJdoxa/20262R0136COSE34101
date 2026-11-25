@@ -318,7 +318,7 @@ copyuvm(pde_t *pgdir, uint sz)
   pde_t *d;
   pte_t *pte;
   uint pa, i, flags;
-  char *mem;
+  
 
   if((d = setupkvm()) == 0)
     return 0;
@@ -327,20 +327,24 @@ copyuvm(pde_t *pgdir, uint sz)
       panic("copyuvm: pte should exist");
     if(!(*pte & PTE_P))
       panic("copyuvm: page not present");
+    *pte &= ~PTE_W; // Clear the write permission for the page in the parent process's page table
     pa = PTE_ADDR(*pte);
     flags = PTE_FLAGS(*pte);
-    if((mem = kalloc()) == 0)
+
+
+    if(mappages(d, (void*)i, PGSIZE, pa, flags) < 0) {
       goto bad;
-    memmove(mem, (char*)P2V(pa), PGSIZE);
-    if(mappages(d, (void*)i, PGSIZE, V2P(mem), flags) < 0) {
-      kfree(mem);
-      goto bad;
+    
     }
+    inc_refcount(pa); // Increment the reference count for the physical page
   }
+
+  lcr3(V2P(pgdir)); // Switch back to the parent process's page table
   return d;
 
 bad:
   freevm(d);
+  lcr3(V2P(pgdir)); // Switch back to the parent process's page table
   return 0;
 }
 
