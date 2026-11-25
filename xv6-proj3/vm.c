@@ -390,15 +390,41 @@ copyout(pde_t *pgdir, uint va, void *p, uint len)
 }
 
 void
-page_fault(void)
-{
-  uint va = rcr2();
-  if(va < 0) {
+page_fault(void){
+  uint va = rcr2(); // Get the faulting virtual address
+  struct proc *curproc = myproc();
+  pte_t *pte;
+  uint pa;
+  char *mem;
+
+  if(curproc == 0 || va >= KERNBASE){
     panic("Invalid access");
     return;
   }
-  
-  return;
+
+  pte = walkpgdir(curproc->pgdir, (void*)va, 0); // find the PTE for the faulting address
+  if(pte == 0 || !(*pte & PTE_P) || !(*pte & PTE_U)){
+    panic("Invalid page table entry");
+    return;
+  }
+
+  pa = PTE_ADDR(*pte);
+  if(get_refcount(pa) > 1){
+    // If the page is shared, allocate a new page and copy the contents
+    mem = kalloc();
+    if(mem == 0){
+      panic("Out of memory");
+      return;
+    }
+    memmove(mem, (char*)P2V(pa), PGSIZE);
+    *pte = V2P(mem) | PTE_FLAGS(*pte) | PTE_W; // Update the page table entry to point to the new page
+    dec_refcount(pa); // Decrement the reference count for the old page
+  } else {
+    // If the page is not shared, just set it to writable
+    *pte |= PTE_W;
+  }
+  lcr3(V2P(curproc->pgdir)); // Refresh the TLB  
+
 }
 
 //PAGEBREAK!
