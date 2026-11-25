@@ -97,8 +97,10 @@ kalloc(void)
   if(kmem.use_lock)
     acquire(&kmem.lock);
   r = kmem.freelist;
-  if(r)
+  if(r){
     kmem.freelist = r->next;
+    pmem.refcount[V2P((char*)r) >> PGSHIFT] = 1; // Set the reference count to 1 for the allocated page
+  }
 
   pmem.num_free_pages--;
 
@@ -116,17 +118,32 @@ freemem(void)
 uint
 get_refcount(uint pa)
 {
-  return 0;
+  uint count; // Variable to hold the reference count
+
+  if(kmem.use_lock) // Acquire the lock if use_lock is set
+    acquire(&kmem.lock);
+  count = pmem.refcount[pa >> PGSHIFT]; // Get the reference count for the given physical address
+  if(kmem.use_lock)
+    release(&kmem.lock); // Release the lock if it was acquired
+  return count;
 }
 
 void
 inc_refcount(uint pa)
 {
-  return;
+  if(kmem.use_lock) // Acquire the lock if use_lock is set
+    acquire(&kmem.lock);
+  pmem.refcount[pa >> PGSHIFT]++; // Increment the reference count for the given physical address
+  if(kmem.use_lock)
+    release(&kmem.lock); // Release the lock if it was acquired
 }
 
 void  
 dec_refcount(uint pa)
 {
-  return;
+  if(kmem.use_lock) // Acquire the lock if use_lock is set
+    acquire(&kmem.lock);
+  pmem.refcount[pa >> PGSHIFT]--; // Decrement the reference count for the given physical address
+  if(kmem.use_lock)
+    release(&kmem.lock); // Release the lock if it was acquired
 }
