@@ -396,22 +396,22 @@ bmap(struct inode *ip, uint bn)
     return addr;
   }
 
-  bn -= NINDIRECT;
+  bn -= NINDIRECT; // Adjust bn to account for the direct and indirect blocks
 
-  if(bn < NDOUBLEINDIRECT){
+  if(bn < NDOUBLEINDIRECT){ // Check if bn is within the range of double indirect blocks
     // Load double indirect block, allocating if necessary.
     if((addr = ip->addrs[NDIRECT+1]) == 0)
       ip->addrs[NDIRECT+1] = addr = balloc(ip->dev);
     bp = bread(ip->dev, addr);
     a = (uint*)bp->data;
-    if((addr = a[bn/NINDIRECT]) == 0){
+    if((addr = a[bn/NINDIRECT]) == 0){ // Load the indirect block for this range, allocating if necessary
       a[bn/NINDIRECT] = addr = balloc(ip->dev);
       log_write(bp);
     }
-    brelse(bp);
+    brelse(bp); // Release the double indirect block buffer
     bp = bread(ip->dev, addr);
     a = (uint*)bp->data;
-    if((addr = a[bn%NINDIRECT]) == 0){
+    if((addr = a[bn%NINDIRECT]) == 0){ // Load the data block for this range, allocating if necessary
       a[bn%NINDIRECT] = addr = balloc(ip->dev);
       log_write(bp);
     }
@@ -430,9 +430,9 @@ bmap(struct inode *ip, uint bn)
 static void
 itrunc(struct inode *ip)
 {
-  int i, j;
-  struct buf *bp;
-  uint *a;
+  int i, j, k; // i = direct block index, j = entry in the indirect / double-indirect block, k = entry in a level-2 block
+  struct buf *bp, *bp2; // bp = buffer for the indirect or double-indirect block, bp2 = buffer for a level-2 block
+  uint *a, *a2; // a = addresses in bp's block, a2 = data block addresses in the level-2 block
 
   for(i = 0; i < NDIRECT; i++){
     if(ip->addrs[i]){
@@ -454,16 +454,23 @@ itrunc(struct inode *ip)
   }
 
 
-  if(ip->addrs[NDIRECT+1]){
-    bp = bread(ip->dev, ip->addrs[NDIRECT+1]);
+  if(ip->addrs[NDIRECT+1]){ // If there is a double indirect block
+    bp = bread(ip->dev, ip->addrs[NDIRECT+1]); // Read the double indirect block
     a = (uint*)bp->data;
     for(j = 0; j < NINDIRECT; j++){
-      if(a[j]){
+      if(a[j]){ // a[j] is the address of an indirect block
+        bp2 = bread(ip->dev, a[j]);// Read the indirect block
+        a2 = (uint*)bp2->data; // a2 is the array of block addresses in the indirect block
+        for(k = 0; k < NINDIRECT; k++){ // Iterate over the block addresses in the indirect block
+          if(a2[k]) // If the block address is not zero, free the block
+            bfree(ip->dev, a2[k]);
+        }
+        brelse(bp2);
         bfree(ip->dev, a[j]);
       }
     }
     brelse(bp);
-    bfree(ip->dev, ip->addrs[NDIRECT+1]);
+    bfree(ip->dev, ip->addrs[NDIRECT+1]); // Free the double indirect block itself
     ip->addrs[NDIRECT+1] = 0;
   }
 
