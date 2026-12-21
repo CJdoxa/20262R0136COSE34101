@@ -366,6 +366,10 @@ iunlockput(struct inode *ip)
 // in blocks on the disk. The first NDIRECT block numbers
 // are listed in ip->addrs[].  The next NINDIRECT blocks are
 // listed in block ip->addrs[NDIRECT].
+// The next NDOUBLEINDIRECT blocks are reached through the
+// doubly-indirect block ip->addrs[NDIRECT+1]: each of its
+// NINDIRECT entries points to an indirect block, which in
+// turn lists NINDIRECT data block numbers.
 
 // Return the disk block address of the nth block in inode ip.
 // If there is no such block, bmap allocates one.
